@@ -1,14 +1,205 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/castle-map/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>friendly-bohr</title>
-    <script type="module" crossorigin src="/castle-map/assets/index-pAxoIbwN.js"></script>
-    <link rel="stylesheet" crossorigin href="/castle-map/assets/index-ChtL-NuM.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>SunFire Castle Map Editor</title>
+  <meta name="description" content="Plan SunFire Castle positions: paint cells, label teams, and share the map as a link or image.">
+  <meta name="theme-color" content="#f8fafc">
+  
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/castle-map/style-2957504a23eacb74.css" integrity="sha384-3q0cYxkSG6r6jlEIly1CGqpTpN3ein12E+ZCS4wv9MxHdA559KRnW/JbRrRp5Pa4"/>
+  
+<script type="module">
+import init, * as bindings from '/castle-map/castle-map-7ee54d2641596263.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: '/castle-map/castle-map-cac1288182cea6d5_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+<link rel="modulepreload" href="/castle-map/castle-map-7ee54d2641596263.js" crossorigin="anonymous" integrity="sha384-8YCkQ2TmdBv7rhUlzIpBeXP04cVvys6NJiyu5TIQ1yFuHdKLehlMNveuv07oJpun"><link rel="preload" href="/castle-map/castle-map-cac1288182cea6d5_bg.wasm" crossorigin="anonymous" integrity="sha384-0CO1Eq6/bozxfy91akDQN7tD5ioyYzObeEJS6d4GieklNEllf/0jrYXBr7XVB34U" as="fetch" type="application/wasm"></head>
+<body data-tool="paint">
+  <svg hidden>
+    <symbol id="i-paint" viewBox="0 0 24 24"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M9 20l-5-5a2 2 0 0 1 0-3l8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-8 8z"/><path d="M8 8l8 8M9 20h11"/></symbol>
+    <symbol id="i-name" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></symbol>
+    <symbol id="i-pan" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l5 5-5 5"/><path d="M21 10H10a6 6 0 0 0 0 12h3" transform="translate(0 -2)"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <h1>SunFire Castle Map</h1>
+    <div class="tools" role="toolbar" aria-label="Map tools">
+      <div class="group">
+        <button data-tool="paint" aria-pressed="true" title="Paint cells (B)"><svg><use href="#i-paint"/></svg><span>Paint</span></button>
+        <button data-tool="erase" aria-pressed="false" title="Erase cells (E)"><svg><use href="#i-erase"/></svg><span>Erase</span></button>
+        <button data-tool="name" aria-pressed="false" title="Give cells to players (N)"><svg><use href="#i-name"/></svg><span>Name</span></button>
+        <button data-tool="edit" aria-pressed="false" title="Move labels and borders (V)"><svg><use href="#i-edit"/></svg><span>Move</span></button>
+        <button data-tool="pan" aria-pressed="false" title="Pan the view (H)"><svg><use href="#i-pan"/></svg><span>Pan</span></button>
+      </div>
+      <div class="group">
+        <button id="undo" class="icon" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><svg><use href="#i-undo"/></svg><span class="tiny">Undo</span></button>
+        <button id="redo" class="icon" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><svg><use href="#i-redo"/></svg><span class="tiny">Redo</span></button>
+      </div>
+      <div class="group">
+        <button id="zoom-out" class="icon wide-only" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
+        <output id="zoom" class="wide-only" aria-label="Zoom level">100%</output>
+        <button id="zoom-in" class="icon wide-only" title="Zoom in (+)" aria-label="Zoom in">+</button>
+        <button id="fit" class="icon" title="Fit map to screen (0)" aria-label="Fit map to screen"><svg><use href="#i-fit"/></svg><span class="tiny">Fit</span></button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Panels">
+    <button data-open="players" aria-expanded="false" aria-controls="panel">Players</button>
+    <button data-open="details" aria-expanded="false" aria-controls="panel">Details</button>
+    <button data-open="share" aria-expanded="false" aria-controls="panel">Share</button>
+    <button data-open="settings" aria-expanded="false" aria-controls="panel">Settings</button>
+    <button data-open="help" aria-expanded="false" aria-controls="panel">Help</button>
+  </nav>
+
+  <main id="stage">
+    <svg id="map" viewBox="-345 -33 690 726" role="img" aria-label="Castle map with 160 numbered cells">
+      <g id="world">
+        <g id="cells"></g>
+        <path id="frame" d="M0-24 336 312 0 648-336 312z"/>
+        <g id="titles"></g>
+        <g id="lines"></g>
+        <g id="auto"></g>
+        <g id="labels"></g>
+        <polygon id="mark"/>
+        <g id="handles"></g>
+      </g>
+    </svg>
+    <div id="corner"><div id="which" role="group" aria-label="Which map"><button data-map="SvS">SvS</button><button data-map="Internal">Internal</button></div><p id="battle" hidden></p></div>
+    <p id="loading">Loading map&hellip;</p>
+    <noscript><p class="noscript">This editor needs JavaScript and WebAssembly turned on.</p></noscript>
+  </main>
+
+  <div class="palette" role="group" aria-label="Paint colour">
+    <div id="swatches"></div>
+    <label class="add-color" title="Add a colour"><input id="add-color" type="color" value="#22d3ee" aria-label="Add a colour"><span aria-hidden="true">+</span></label>
+  </div>
+
+  <aside id="panel" hidden aria-labelledby="panel-title">
+    <div class="panel-head"><h2 id="panel-title" tabindex="-1">Details</h2><button id="close" class="icon" aria-label="Close panel">&times;</button></div>
+
+    <section data-panel="players" hidden>
+      <label class="field">Find a player<input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="Name, cell number or X:Y"></label>
+      <p id="cell-hint" class="tip">Click any cell on the map to see its coordinates and march time, and to add a name.</p>
+      <div id="cell-card" hidden>
+        <strong id="cell-title"></strong>
+        <p id="cell-coords"></p>
+        <label class="field">Player name<input id="cell-name" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label>
+        <dl id="cell-march">
+          <dt>March, no pet</dt><dd id="march-plain"></dd>
+          <dt>March, with pet</dt><dd id="march-pet"></dd>
+        </dl>
+        <p class="hint">Estimates at 25% march speed. Pet is a level 80 Snow Leopard (+30%).</p>
+        <button id="copy-coords">Copy coordinates</button>
+      </div>
+      <p id="results-note" class="hint"></p>
+      <div id="results"></div>
+      <h3>Fill in names</h3>
+      <p class="hint">Click a cell and type, or paste a list with one name per line. Names go to your free cells, closest to the castle first. Start a line with a cell number to choose the cell.</p>
+      <label class="field">List<textarea id="names-text" rows="5" spellcheck="false" placeholder="Frosty&#10;Ice Queen&#10;12 Bjorn"></textarea></label>
+      <label class="field">Place names on<select id="place-on"></select></label>
+      <button id="apply-names">Add names from list</button>
+      <button id="clear-names" class="danger">Remove all names</button>
+    </section>
+
+    <section data-panel="details" hidden>
+      <label class="field">Castle battle<select id="date"></select></label>
+      <p class="hint">SvS and Internal are two separate maps. The date opens the right one.</p>
+      <button id="copy-design" hidden></button>
+      <div class="row" data-only="SvS"><label class="field">Our state<input id="our-state" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Number"></label><label class="field">Enemy state<input id="enemy-state" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Number"></label></div>
+      <h3>Who takes each side</h3>
+      <p class="hint">Fills everything up to the border lines. You can still paint single cells.</p>
+      <div class="pairs">
+        <label class="field">Top left<select data-fill="0"></select></label>
+        <label class="field">Top right<select data-fill="1"></select></label>
+        <label class="field">Bottom left<select data-fill="3"></select></label>
+        <label class="field">Bottom right<select data-fill="2"></select></label>
+      </div>
+      <h3>Titles</h3>
+      <label class="field">Title<input id="title" type="text" maxlength="60" placeholder="SunFire Castle"></label>
+      <label class="field" data-only="Internal">Subtitle<input id="subtitle" type="text" maxlength="80" placeholder="Internal battle"></label>
+      <h3>Map key</h3>
+      <p class="hint">Name a colour to show it in the key. Unnamed colours are left out.</p>
+      <p class="hint" data-only="SvS">Choose a side for each colour. The public map shows one colour per side.</p>
+      <div id="legend"></div>
+      <h3>Labels</h3>
+      <label class="row check"><input id="auto-labels" type="checkbox"> Write who takes each side automatically</label>
+      <div id="label-list"></div>
+      <div class="row"><button id="add-label">Add label</button><button id="align" hidden>Align to 4 sides</button></div>
+      <h3>Border lines</h3>
+      <label class="row inline"><input id="border-color" type="color"> Line colour</label>
+    </section>
+
+    <section data-panel="share" hidden>
+      <fieldset class="audience">
+        <legend>Who will see it?</legend>
+        <label><input type="radio" name="audience" id="for-public" checked><span><b>Public</b> <span id="public-note"></span></span></label>
+        <label><input type="radio" name="audience" id="for-members"><span><b>Members only</b> Every colour, label, player name and coordinate.</span></label>
+      </fieldset>
+      <p id="audience-note" class="hint" role="status"></p>
+      <img id="preview" alt="Preview of what you are about to share" hidden>
+      <button id="download" class="main">Download image</button>
+      <button id="copy-link">Copy map link</button>
+      <button id="short-link">Copy short link</button>
+      <button id="upload">Upload image to ImgBB</button>
+      <label id="result" class="field" hidden><span></span><input type="text" readonly></label>
+      <p class="hint">A link holds only the map in the preview, never your other map. Short links and uploads send it to that outside service.</p>
+    </section>
+
+    <section data-panel="settings" hidden>
+      <h3>Service keys (optional)</h3>
+      <p class="hint">Keys stay in this browser and are never part of a map link.</p>
+      <label class="field">ImgBB API key<input data-key="imgbbKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <p class="hint">Free key from <a href="https://api.imgbb.com/" target="_blank" rel="noreferrer">api.imgbb.com</a></p>
+      <label class="field">TinyURL API token<input data-key="tinyUrlKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <label class="field">Bitly access token<input data-key="bitlyKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <h3>Reset</h3>
+      <button id="reset-lines">Reset border lines</button>
+      <button id="reset-map" class="danger">Clear this map</button>
+      <p class="hint">Clearing removes painted cells, names and labels. Your other map stays. You can undo it.</p>
+    </section>
+
+    <section data-panel="help" hidden>
+      <h3>Two maps</h3>
+      <p>Switch between <b>SvS</b> and <b>Internal</b> on the map. Each keeps its own colours, names, labels and borders for next month.</p>
+      <h3>Paint</h3>
+      <p>Pick a colour, then click or drag over the cells. Painting a cell that already has that colour clears it. <b>Erase</b> clears any colour.</p>
+      <h3>Name</h3>
+      <p>Choose <b>Name</b> and click a cell to write who takes it. In <b>Players</b>, search a name to see its cell on the map and copy the coordinates to teleport to.</p>
+      <h3>Move</h3>
+      <p>Choose <b>Move</b> to drag labels and the zigzag border lines. Drag a round handle to lengthen or shorten a line. Select a label and press Delete to remove it.</p>
+      <h3>Look around</h3>
+      <p>Scroll or pinch to zoom. Drag with the right mouse button, two fingers, or the <b>Pan</b> tool. Double right-click to fit the map again.</p>
+      <h3>Save and share</h3>
+      <p>Your map saves itself in this browser. Use <b>Share</b> to send it as a link or an image: <b>Public</b> or <b>Members only</b>. For SvS, Public shows only the state numbers and which side each one takes.</p>
+      <h3>Shortcuts</h3>
+      <dl><dt>B E N V H</dt><dd>Paint, Erase, Name, Move, Pan</dd><dt>Ctrl Z / Ctrl Y</dt><dd>Undo / redo</dd><dt>+ &minus; 0</dt><dd>Zoom in, out, fit</dd><dt>Esc</dt><dd>Close panel</dd></dl>
+    </section>
+  </aside>
+
+  <div id="toast" role="status" aria-live="polite" hidden><span></span><button hidden></button></div>
+</body>
 </html>
