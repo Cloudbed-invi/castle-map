@@ -1,0 +1,10 @@
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "/castle-map/"
+
+[watch]
+ignore = ["dist", "target"]
+
+[serve]
+port = 8080

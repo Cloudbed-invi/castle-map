@@ -1,0 +1,42 @@
+[package]
+name = "castle-map"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[[bin]]
+name = "castle-map"
+path = "src/main.rs"
+
+[dependencies]
+lz-str = "0.2"
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+version = "0.3"
+features = [
+  "AddEventListenerOptions", "Blob", "CanvasRenderingContext2d", "Clipboard",
+  "CssStyleDeclaration", "Document", "DomTokenList", "Element", "Event",
+  "EventTarget", "FontFaceSet", "FormData", "Headers", "History",
+  "HtmlAnchorElement", "HtmlButtonElement", "HtmlCanvasElement", "HtmlElement",
+  "HtmlInputElement", "HtmlSelectElement", "HtmlTextAreaElement", "DomRect", "KeyboardEvent", "Location", "MouseEvent", "Navigator",
+  "Node", "NodeList", "PointerEvent", "Request", "RequestInit", "Response", "Storage",
+  "SvgGraphicsElement", "SvgMatrix", "SvgRect", "SvgsvgElement", "SvgElement",
+  "TextMetrics", "Url", "WheelEvent", "Window", "console",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
